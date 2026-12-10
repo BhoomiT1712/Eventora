@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-
+from sqlalchemy.orm import sessionmaker, declarative_base
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
@@ -21,3 +21,10 @@ DATABASE_URL = URL.create(
 
 # Create SQLAlchemy engine
 engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
