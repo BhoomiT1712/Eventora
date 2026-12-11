@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User,Event
+from app.models import User,Event,Booking
 from app.schemas import UserCreate,UserLogin, EventCreate, EventUpdate
 from app.security import hash_password,verify_password,create_access_token,get_current_user,get_admin_user
 from datetime import datetime
@@ -191,4 +191,60 @@ def delete_event(
 
     return {
         "message": "Event deleted successfully"
+    }
+@app.post("/api/events/{event_id}/book", status_code=201)
+def book_event(
+    event_id: int,
+    booking_data: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    tickets = booking_data.get("tickets")
+
+    if not isinstance(tickets, int) or isinstance(tickets, bool) or tickets < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Tickets must be a whole number greater than zero"
+        )
+
+    if event.event_date < datetime.now():
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot book past events"
+        )
+
+    if tickets > event.available_seats:
+        raise HTTPException(
+            status_code=400,
+            detail="Not enough available seats"
+        )
+
+    total_price = event.ticket_price * tickets
+
+    new_booking = Booking(
+        user_id=current_user.id,
+        event_id=event.id,
+        tickets=tickets,
+        total_price=total_price,
+        booking_date=datetime.now(),
+        status="confirmed"
+    )
+
+    event.available_seats -= tickets
+
+    db.add(new_booking)
+    db.commit()
+    db.refresh(new_booking)
+
+    return {
+        "message": "Booking successful",
+        "booking_id": new_booking.id
     }

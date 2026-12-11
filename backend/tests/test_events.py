@@ -566,3 +566,29 @@ def test_search_events_by_price_range(client, db_session):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["event_name"] == "Python Workshop"
+def test_user_can_book_event(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT801",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 201
+    assert response.json()["message"] == "Booking successful"
+
+    db_session.refresh(event)
+    assert event.available_seats == 98
