@@ -1,9 +1,10 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User
+from app.models import User,Event
 from app.schemas import UserCreate,UserLogin
 from app.security import hash_password,verify_password,create_access_token
+
 
 app = FastAPI()
 @app.get("/")
@@ -58,4 +59,8 @@ def login_user(user: UserLogin, db:Session=Depends(get_db)):
         "token_type":"bearer"
     }
 
+@app.get("/api/events")
 
+def get_events(db:Session=Depends(get_db)):
+    events=db.query(Event).all()
+    return events
