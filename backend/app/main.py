@@ -280,3 +280,13 @@ def add_seats(
         "message": "Seats added successfully",
         "available_seats": event.available_seats
     }
+@app.get("/api/bookings/me")
+def get_my_bookings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    bookings = db.query(Booking).filter(
+        Booking.user_id == current_user.id
+    ).all()
+
+    return bookings

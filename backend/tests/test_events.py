@@ -832,3 +832,76 @@ def test_admin_cannot_add_negative_seats(client, db_session, admin_token):
 
     db_session.refresh(event)
     assert event.available_seats == 100
+def test_user_can_view_their_bookings(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT1001",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    # Book two tickets
+    client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    # Retrieve bookings
+    response = client.get(
+        "/api/bookings/me",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["tickets"] == 2
+    assert response.json()[0]["total_price"] == 1000
+    assert response.json()[0]["status"] == "confirmed"
+def test_user_can_only_view_their_own_bookings(
+    client, db_session, customer_token, admin_token
+):
+    event = Event(
+        event_code="EVT1002",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    # Customer books two tickets
+    client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    # Admin books one ticket
+    client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 1},
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    # Customer retrieves their bookings
+    response = client.get(
+        "/api/bookings/me",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["tickets"] == 2
