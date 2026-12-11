@@ -905,3 +905,168 @@ def test_user_can_only_view_their_own_bookings(
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["tickets"] == 2
+
+def test_user_can_cancel_their_booking(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT1101",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    # Book two tickets
+    booking_response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    booking_id = booking_response.json()["booking_id"]
+
+    # Cancel the booking
+    response = client.post(
+        f"/api/bookings/{booking_id}/cancel",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 200
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+
+    booking = db_session.query(Booking).filter(
+        Booking.id == booking_id
+    ).first()
+
+    assert booking.status == "cancelled"
+def test_user_cannot_cancel_another_users_booking(
+    client, db_session, customer_token, admin_token
+):
+    event = Event(
+        event_code="EVT1102",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    # Customer books two tickets
+    booking_response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    booking_id = booking_response.json()["booking_id"]
+
+    # Admin tries to cancel the customer's booking
+    response = client.post(
+        f"/api/bookings/{booking_id}/cancel",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You can only cancel your own bookings"
+
+    db_session.refresh(event)
+    assert event.available_seats == 98
+def test_user_cannot_cancel_booking_twice(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT1103",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    booking_response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    booking_id = booking_response.json()["booking_id"]
+
+    # First cancellation
+    first_response = client.post(
+        f"/api/bookings/{booking_id}/cancel",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert first_response.status_code == 200
+
+    # Second cancellation
+    second_response = client.post(
+        f"/api/bookings/{booking_id}/cancel",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert second_response.status_code == 400
+    assert second_response.json()["detail"] == "Booking is already cancelled"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_user_cannot_cancel_booking_after_event_starts(
+    client, db_session, customer_token
+):
+    event = Event(
+        event_code="EVT1104",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() - timedelta(days=1),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    # Create a booking directly because past events cannot be booked
+    booking = Booking(
+        user_id=db_session.query(User).filter(
+            User.email == "customer@test.com"
+        ).first().id,
+        event_id=event.id,
+        tickets=2,
+        total_price=1000,
+        booking_date=datetime.now() - timedelta(days=2),
+        status="confirmed"
+    )
+
+    event.available_seats -= 2
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/bookings/{booking.id}/cancel",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Cannot cancel booking after event has started"
+
+    db_session.refresh(event)
+    assert event.available_seats == 98

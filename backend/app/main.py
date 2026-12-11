@@ -290,3 +290,47 @@ def get_my_bookings(
     ).all()
 
     return bookings
+@app.post("/api/bookings/{booking_id}/cancel")
+def cancel_booking(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    booking = db.query(Booking).filter(
+        Booking.id == booking_id
+    ).first()
+
+    if not booking:
+        raise HTTPException(
+            status_code=404,
+            detail="Booking not found"
+        )
+
+    if booking.user_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only cancel your own bookings"
+        )
+
+    if booking.status == "cancelled":
+        raise HTTPException(
+            status_code=400,
+            detail="Booking is already cancelled"
+        )
+
+    event = db.query(Event).filter(
+        Event.id == booking.event_id
+    ).first()
+
+    if event.event_date <= datetime.now():
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot cancel booking after event has started"
+        )
+
+    booking.status = "cancelled"
+    event.available_seats += booking.tickets
+
+    db.commit()
+
+    return {"message": "Booking cancelled successfully"}
