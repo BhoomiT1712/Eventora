@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User,Event
-from app.schemas import UserCreate,UserLogin, EventCreate
+from app.schemas import UserCreate,UserLogin, EventCreate, EventUpdate
 from app.security import hash_password,verify_password,create_access_token
 
 
@@ -103,3 +103,53 @@ def search_events(
         )
 
     return query.all()  
+@app.put("/api/events/{event_id}")
+def update_event(
+    event_id: int,
+    event: EventUpdate,
+    db: Session = Depends(get_db)
+):
+    existing_event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if not existing_event:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    existing_event.event_name = event.event_name
+    existing_event.venue = event.venue
+    existing_event.category = event.category
+    existing_event.event_date = event.event_date
+    existing_event.ticket_price = event.ticket_price
+    existing_event.available_seats = event.available_seats
+
+    db.commit()
+    db.refresh(existing_event)
+
+    return {
+        "message": "Event updated successfully"
+    }
+@app.delete("/api/events/{event_id}")
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db)
+):
+    existing_event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if not existing_event:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    db.delete(existing_event)
+    db.commit()
+
+    return {
+        "message": "Event deleted successfully"
+    }

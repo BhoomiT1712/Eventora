@@ -147,3 +147,87 @@ def test_search_events_by_name_and_category(client, db_session):
     assert len(response.json()) == 1
     assert response.json()[0]["event_name"] == "Python Workshop"
     assert response.json()[0]["category"] == "Technology"
+def test_update_event(client, db_session):
+    event = Event(
+        event_code="EVT401",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    updated_data = {
+        "event_name": "Advanced Python Workshop",
+        "venue": "Pune",
+        "category": "Programming",
+        "event_date": "2027-02-15T10:00:00",
+        "ticket_price": 750,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/events/{event.id}",
+        json=updated_data
+    )
+
+    assert response.status_code == 200
+
+    db_session.refresh(event)
+
+    assert event.event_name == "Advanced Python Workshop"
+    assert event.venue == "Pune"
+    assert event.category == "Programming"
+    assert event.ticket_price == 750
+    assert event.available_seats == 150
+def test_update_nonexistent_event(client):
+    updated_data = {
+        "event_name": "Advanced Python Workshop",
+        "venue": "Pune",
+        "category": "Programming",
+        "event_date": "2027-02-15T10:00:00",
+        "ticket_price": 750,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        "/api/events/9999",
+        json=updated_data
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+def test_delete_event(client, db_session):
+    event = Event(
+        event_code="EVT501",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.delete(f"/api/events/{event.id}")
+
+    assert response.status_code == 200
+
+    deleted_event = db_session.query(Event).filter(
+        Event.id == event.id
+    ).first()
+
+    assert deleted_event is None
+def test_delete_nonexistent_event(client):
+    response = client.delete("/api/events/9999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"

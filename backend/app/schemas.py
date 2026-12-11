@@ -16,3 +16,10 @@ class EventCreate(BaseModel):
     event_date: datetime
     ticket_price: float
     available_seats: int
+class EventUpdate(BaseModel):
+    event_name: str
+    venue: str
+    category: str
+    event_date: datetime
+    ticket_price: float
+    available_seats: int
