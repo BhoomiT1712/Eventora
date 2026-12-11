@@ -57,3 +57,53 @@ def test_password_is_hashed(client,db_session):
     ).first()
     assert response.status_code==201
     assert stored_user.hashed_password!="password123"
+
+def test_login_user(client):
+    user_data={
+        "full_name":"Login Test",
+        "email":"login@example.com",
+        "password":"password123"
+
+    }
+    client.post("/api/auth/register",json=user_data)
+    response=client.post(
+        "/api/auth/login",
+        json={
+            "email":"login@example.com",
+            "password":"password123"
+        }
+    )
+    assert response.status_code==200
+    assert "access_token" in response.json()
+    assert response.json()["token_type"]=="bearer"
+
+def test_login_with_incorrect_password(client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "full_name":"Login Test",
+            "email":"wrongpass@example.com",
+            "password":"password123"
+
+        }
+    )
+    response=client.post(
+        "/api/auth/login",
+        json={
+            "email":"wrongpass@example.com",
+            "password":"wrongpassword"
+        }
+    )
+    assert response.status_code==401
+    assert response.json()["detail"]=="Invalid email or password"
+
+def test_login_with_unregistered_email(client):
+    response=client.post(
+        "/api/auth/login",
+        json={
+            "email":"unknown@example.com",
+            "password":"password123"
+        }
+    )
+    assert response.status_code==401
+    assert response.json()["detail"]=="Invalid email or password"   
