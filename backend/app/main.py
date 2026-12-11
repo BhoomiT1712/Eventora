@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User,Event
-from app.schemas import UserCreate,UserLogin
+from app.schemas import UserCreate,UserLogin, EventCreate
 from app.security import hash_password,verify_password,create_access_token
 
 
@@ -64,3 +64,24 @@ def login_user(user: UserLogin, db:Session=Depends(get_db)):
 def get_events(db:Session=Depends(get_db)):
     events=db.query(Event).all()
     return events
+@app.post("/api/events", status_code=201)
+def create_event(event: EventCreate, db: Session = Depends(get_db)):
+
+    new_event = Event(
+        event_code=event.event_code,
+        event_name=event.event_name,
+        venue=event.venue,
+        category=event.category,
+        event_date=event.event_date,
+        ticket_price=event.ticket_price,
+        available_seats=event.available_seats
+    )
+
+    db.add(new_event)
+    db.commit()
+    db.refresh(new_event)
+
+    return {
+        "message": "Event created successfully",
+        "event_id": new_event.id
+    }

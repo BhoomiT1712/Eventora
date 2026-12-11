@@ -35,4 +35,25 @@ def test_get_events_when_events_exist(client,db_session):
     assert len(response.json())==db_session.query(Event).count()
     assert response.json()[0]["event_name"]=="Python Workshop"
     assert response.json()[0]["available_seats"]==100
+def test_create_event(client, db_session):
+    event_data = {
+        "event_code": "EVT002",
+        "event_name": "Java Workshop",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-01-15T10:00:00",
+        "ticket_price": 500,
+        "available_seats": 100
+    }
 
+    response = client.post("/api/events", json=event_data)
+
+    assert response.status_code == 201
+
+    created_event = db_session.query(Event).filter(
+        Event.event_code == "EVT002"
+    ).first()
+
+    assert created_event is not None
+    assert created_event.event_name == "Java Workshop"
+    assert created_event.available_seats == 100
