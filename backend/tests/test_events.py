@@ -438,3 +438,32 @@ def test_update_event_with_duplicate_event_code(client, db_session, admin_token)
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Event code already exists"
+def test_get_events_returns_only_upcoming_events(client, db_session):
+    upcoming_event = Event(
+        event_code="EVT901",
+        event_name="Upcoming Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    past_event = Event(
+        event_code="EVT902",
+        event_name="Past Workshop",
+        venue="Pune",
+        category="Technology",
+        event_date=datetime.now() - timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add_all([upcoming_event, past_event])
+    db_session.commit()
+
+    response = client.get("/api/events")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_name"] == "Upcoming Workshop"

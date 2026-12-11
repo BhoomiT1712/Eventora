@@ -4,7 +4,7 @@ from app.database import get_db
 from app.models import User,Event
 from app.schemas import UserCreate,UserLogin, EventCreate, EventUpdate
 from app.security import hash_password,verify_password,create_access_token,get_current_user,get_admin_user
-
+from datetime import datetime
 
 app = FastAPI()
 @app.get("/")
@@ -62,7 +62,9 @@ def login_user(user: UserLogin, db:Session=Depends(get_db)):
 @app.get("/api/events")
 
 def get_events(db:Session=Depends(get_db)):
-    events=db.query(Event).all()
+    events=db.query(Event).filter(
+        Event.event_date >=datetime.now()
+    ).all()
     return events
 @app.post("/api/events", status_code=201)
 def create_event(event: EventCreate, db: Session = Depends(get_db), current_user: User = Depends(get_admin_user)):
