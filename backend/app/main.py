@@ -98,6 +98,8 @@ def create_event(event: EventCreate, db: Session = Depends(get_db), current_user
 def search_events(
     event_name: str = Query(None),
     category:str=Query(None),
+    venue:str=Query(None),
+
     db: Session = Depends(get_db)
 ):
     query = db.query(Event)
@@ -110,7 +112,10 @@ def search_events(
         query=query.filter(
             Event.category.ilike(f"%{category}%")
         )
-
+    if venue:
+        query = query.filter(
+            Event.venue.ilike(f"%{venue}%")
+        )
     return query.all()  
 @app.put("/api/events/{event_id}")
 def update_event(

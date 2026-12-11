@@ -467,3 +467,32 @@ def test_get_events_returns_only_upcoming_events(client, db_session):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["event_name"] == "Upcoming Workshop"
+def test_search_events_by_venue(client, db_session):
+    event1 = Event(
+        event_code="EVT501",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    event2 = Event(
+        event_code="EVT502",
+        event_name="Java Workshop",
+        venue="Pune",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=600,
+        available_seats=80
+    )
+
+    db_session.add_all([event1, event2])
+    db_session.commit()
+
+    response = client.get("/api/events/search?venue=Mumbai")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["venue"] == "Mumbai"
