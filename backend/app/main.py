@@ -101,6 +101,8 @@ def search_events(
     venue:str=Query(None),
     start_date: datetime = Query(None),
     end_date: datetime = Query(None),
+    min_price: float = Query(None),
+    max_price: float = Query(None),
 
     db: Session = Depends(get_db)
 ):
@@ -123,6 +125,11 @@ def search_events(
 
     if end_date:
         query = query.filter(Event.event_date <= end_date)
+    if min_price is not None:
+        query = query.filter(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        query = query.filter(Event.ticket_price <= max_price)
     return query.all()  
 @app.put("/api/events/{event_id}")
 def update_event(

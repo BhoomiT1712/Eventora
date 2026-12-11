@@ -531,3 +531,38 @@ def test_search_events_by_date_range(client, db_session):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["event_name"] == "Python Workshop"
+def test_search_events_by_price_range(client, db_session):
+    event1 = Event(
+        event_code="EVT701",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    event2 = Event(
+        event_code="EVT702",
+        event_name="Java Workshop",
+        venue="Pune",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=1500,
+        available_seats=80
+    )
+
+    db_session.add_all([event1, event2])
+    db_session.commit()
+
+    response = client.get(
+        "/api/events/search",
+        params={
+            "min_price": 400,
+            "max_price": 800
+        }
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_name"] == "Python Workshop"
