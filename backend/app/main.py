@@ -99,6 +99,8 @@ def search_events(
     event_name: str = Query(None),
     category:str=Query(None),
     venue:str=Query(None),
+    start_date: datetime = Query(None),
+    end_date: datetime = Query(None),
 
     db: Session = Depends(get_db)
 ):
@@ -116,6 +118,11 @@ def search_events(
         query = query.filter(
             Event.venue.ilike(f"%{venue}%")
         )
+    if start_date:
+        query = query.filter(Event.event_date >= start_date)
+
+    if end_date:
+        query = query.filter(Event.event_date <= end_date)
     return query.all()  
 @app.put("/api/events/{event_id}")
 def update_event(
