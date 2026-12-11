@@ -66,7 +66,14 @@ def get_events(db:Session=Depends(get_db)):
     return events
 @app.post("/api/events", status_code=201)
 def create_event(event: EventCreate, db: Session = Depends(get_db), current_user: User = Depends(get_admin_user)):
-
+    existing_event=db.query(Event).filter(
+        Event.event_code==event.event_code
+    ).first()
+    if existing_event:
+        raise HTTPException(
+            status_code=400,
+            detail="Event code already exists"
+        )
     new_event = Event(
         event_code=event.event_code,
         event_name=event.event_name,
@@ -107,7 +114,8 @@ def search_events(
 def update_event(
     event_id: int,
     event: EventUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user:User=Depends(get_admin_user)
 ):
     existing_event = db.query(Event).filter(
         Event.id == event_id
@@ -118,7 +126,16 @@ def update_event(
             status_code=404,
             detail="Event not found"
         )
-
+    duplicate_event=db.query(Event).filter(
+        Event.event_code==event.event_code,
+        Event.id!=event_id
+    ).first()   
+    if duplicate_event:
+        raise HTTPException(
+            status_code=400,
+            detail="Event code already exists"
+        )
+    existing_event.event_code=event.event_code
     existing_event.event_name = event.event_name
     existing_event.venue = event.venue
     existing_event.category = event.category

@@ -166,6 +166,7 @@ def test_update_event(client, db_session,admin_token):
     db_session.refresh(event)
 
     updated_data = {
+        "event_code":"EVT402",
         "event_name": "Advanced Python Workshop",
         "venue": "Pune",
         "category": "Programming",
@@ -177,8 +178,9 @@ def test_update_event(client, db_session,admin_token):
     response = client.put(
         f"/api/events/{event.id}",
         json=updated_data,
-        headers={"Authorization":f"Bearer{admin_token}"}
+        headers={"Authorization": f"Bearer {admin_token}"}
     )
+   
 
     assert response.status_code == 200
 
@@ -189,8 +191,9 @@ def test_update_event(client, db_session,admin_token):
     assert event.category == "Programming"
     assert event.ticket_price == 750
     assert event.available_seats == 150
-def test_update_nonexistent_event(client):
+def test_update_nonexistent_event(client,admin_token):
     updated_data = {
+        "event_code":"EVT9999",
         "event_name": "Advanced Python Workshop",
         "venue": "Pune",
         "category": "Programming",
@@ -201,7 +204,8 @@ def test_update_nonexistent_event(client):
 
     response = client.put(
         "/api/events/9999",
-        json=updated_data
+        json=updated_data,
+        headers={"Authorization": f"Bearer {admin_token}"}
     )
 
     assert response.status_code == 404
@@ -362,3 +366,75 @@ def test_customer_cannot_delete_event(client, db_session, customer_token):
     ).first()
 
     assert existing_event is not None
+def test_create_event_with_duplicate_event_code(client, admin_token):
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    event_data = {
+        "event_code": "EVT001",
+        "event_name": "Music Concert",
+        "venue": "Mumbai",
+        "category": "Music",
+        "event_date": (datetime.now() + timedelta(days=10)).isoformat(),
+        "ticket_price": 500,
+        "available_seats": 100
+    }
+
+    first_response = client.post(
+        "/api/events",
+        json=event_data,
+        headers=headers
+    )
+
+    second_response = client.post(
+        "/api/events",
+        json=event_data,
+        headers=headers
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 400
+    assert second_response.json()["detail"] == "Event code already exists"
+def test_update_event_with_duplicate_event_code(client, db_session, admin_token):
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    first_event = Event(
+        event_code="EVT001",
+        event_name="Music Concert",
+        venue="Mumbai",
+        category="Music",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    second_event = Event(
+        event_code="EVT002",
+        event_name="Tech Conference",
+        venue="Pune",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=800,
+        available_seats=200
+    )
+
+    db_session.add_all([first_event, second_event])
+    db_session.commit()
+
+    update_data = {
+        "event_code": "EVT001",
+        "event_name": "Updated Tech Conference",
+        "venue": "Pune",
+        "category": "Technology",
+        "event_date": (datetime.now() + timedelta(days=20)).isoformat(),
+        "ticket_price": 900,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/events/{second_event.id}",
+        json=update_data,
+        headers=headers
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Event code already exists"

@@ -23,3 +23,4 @@ class EventUpdate(BaseModel):
     event_date: datetime
     ticket_price: float
     available_seats: int
+    event_code:str
