@@ -248,3 +248,35 @@ def book_event(
         "message": "Booking successful",
         "booking_id": new_booking.id
     }
+@app.post("/api/events/{event_id}/add-seats")
+def add_seats(
+    event_id: int,
+    seat_data: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_admin_user)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    seats = seat_data.get("seats")
+
+    if not isinstance(seats, int) or isinstance(seats, bool) or seats < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Seats must be a whole number greater than zero"
+        )
+
+    event.available_seats += seats
+
+    db.commit()
+    db.refresh(event)
+
+    return {
+        "message": "Seats added successfully",
+        "available_seats": event.available_seats
+    }

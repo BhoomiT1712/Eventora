@@ -729,3 +729,106 @@ def test_booking_record_is_saved_correctly(client, db_session, customer_token):
     assert booking.tickets == 2
     assert float(booking.total_price) == 1000.0
     assert booking.status == "confirmed"
+def test_admin_can_add_seats(client, db_session, admin_token):
+    event = Event(
+        event_code="EVT901",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    assert response.status_code == 200
+
+    db_session.refresh(event)
+    assert event.available_seats == 150
+def test_customer_cannot_add_seats(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT902",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 50},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Admin access required"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_admin_cannot_add_zero_seats(client, db_session, admin_token):
+    event = Event(
+        event_code="EVT903",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": 0},
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Seats must be a whole number greater than zero"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_admin_cannot_add_negative_seats(client, db_session, admin_token):
+    event = Event(
+        event_code="EVT904",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/add-seats",
+        json={"seats": -10},
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Seats must be a whole number greater than zero"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
