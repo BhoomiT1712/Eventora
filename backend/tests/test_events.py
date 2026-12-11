@@ -3,7 +3,8 @@ from app.main import app
 from app.database import get_db
 import pytest
 from datetime import datetime, timedelta
-from app.models import Event
+from app.models import Event,User
+from app.security import create_access_token, hash_password
 
 @pytest.fixture
 def client(db_session):
@@ -35,7 +36,8 @@ def test_get_events_when_events_exist(client,db_session):
     assert len(response.json())==db_session.query(Event).count()
     assert response.json()[0]["event_name"]=="Python Workshop"
     assert response.json()[0]["available_seats"]==100
-def test_create_event(client, db_session):
+
+def test_create_event(client, db_session,admin_token):
     event_data = {
         "event_code": "EVT002",
         "event_name": "Java Workshop",
@@ -46,7 +48,7 @@ def test_create_event(client, db_session):
         "available_seats": 100
     }
 
-    response = client.post("/api/events", json=event_data)
+    response = client.post("/api/events", json=event_data,headers={"Authorization":f"Bearer {admin_token}"})
 
     assert response.status_code == 201
 
@@ -57,6 +59,7 @@ def test_create_event(client, db_session):
     assert created_event is not None
     assert created_event.event_name == "Java Workshop"
     assert created_event.available_seats == 100
+
 def test_search_events_by_name(client, db_session):
     event1 = Event(
         event_code="EVT101",
@@ -147,7 +150,7 @@ def test_search_events_by_name_and_category(client, db_session):
     assert len(response.json()) == 1
     assert response.json()[0]["event_name"] == "Python Workshop"
     assert response.json()[0]["category"] == "Technology"
-def test_update_event(client, db_session):
+def test_update_event(client, db_session,admin_token):
     event = Event(
         event_code="EVT401",
         event_name="Python Workshop",
@@ -173,7 +176,8 @@ def test_update_event(client, db_session):
 
     response = client.put(
         f"/api/events/{event.id}",
-        json=updated_data
+        json=updated_data,
+        headers={"Authorization":f"Bearer{admin_token}"}
     )
 
     assert response.status_code == 200
@@ -202,7 +206,7 @@ def test_update_nonexistent_event(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
-def test_delete_event(client, db_session):
+def test_delete_event(client, db_session,admin_token):
     event = Event(
         event_code="EVT501",
         event_name="Python Workshop",
@@ -217,7 +221,7 @@ def test_delete_event(client, db_session):
     db_session.commit()
     db_session.refresh(event)
 
-    response = client.delete(f"/api/events/{event.id}")
+    response = client.delete(f"/api/events/{event.id}",headers={"Authorization":f"Bearer {admin_token}"})
 
     assert response.status_code == 200
 
@@ -226,8 +230,135 @@ def test_delete_event(client, db_session):
     ).first()
 
     assert deleted_event is None
-def test_delete_nonexistent_event(client):
-    response = client.delete("/api/events/9999")
+def test_delete_nonexistent_event(client,admin_token):
+    response = client.delete("/api/events/9999", headers={"Authorization": f"Bearer {admin_token}"})
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
+def test_unauthenticated_user_cannot_create_event(client):
+    event_data = {
+        "event_code": "EVT601",
+        "event_name": "Java Workshop",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-03-15T10:00:00",
+        "ticket_price": 500,
+        "available_seats": 100
+    }
+
+    response = client.post("/api/events", json=event_data)
+
+    assert response.status_code == 401
+@pytest.fixture
+def admin_token(db_session):
+    admin = User(
+        full_name="Admin User",
+        email="admin@test.com",
+        hashed_password=hash_password("admin123"),
+        role="admin"
+    )
+
+    db_session.add(admin)
+    db_session.commit()
+
+    token = create_access_token(
+        data={"sub": admin.email}
+    )
+
+    return token
+@pytest.fixture
+def customer_token(db_session):
+    customer = User(
+        full_name="Test Customer",
+        email="customer@test.com",
+        hashed_password=hash_password("customer123"),
+        role="customer"
+    )
+
+    db_session.add(customer)
+    db_session.commit()
+
+    token = create_access_token(
+        data={"sub": customer.email}
+    )
+
+    return token
+def test_customer_cannot_create_event(client, customer_token):
+    event_data = {
+        "event_code": "EVT701",
+        "event_name": "Java Workshop",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-03-15T10:00:00",
+        "ticket_price": 500,
+        "available_seats": 100
+    }
+
+    response = client.post(
+        "/api/events",
+        json=event_data,
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Admin access required"
+    def test_customer_cannot_update_event(client, db_session, customer_token):
+        event = Event(
+            event_code="EVT702",
+            event_name="Python Workshop",
+            venue="Mumbai",
+            category="Technology",
+            event_date=datetime.now() + timedelta(days=10),
+            ticket_price=500,
+            available_seats=100
+    )
+
+        db_session.add(event)
+        db_session.commit()
+        db_session.refresh(event)
+
+        updated_data = {
+            "event_name": "Advanced Python Workshop",
+            "venue": "Pune",
+            "category": "Programming",
+            "event_date": "2027-02-15T10:00:00",
+            "ticket_price": 750,
+            "available_seats": 150
+        }
+
+        response = client.put(
+            f"/api/events/{event.id}",
+            json=updated_data,
+            headers={"Authorization": f"Bearer {customer_token}"}
+        )
+
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Admin access required"
+def test_customer_cannot_delete_event(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT801",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.delete(
+        f"/api/events/{event.id}",
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Admin access required"
+
+    existing_event = db_session.query(Event).filter(
+        Event.id == event.id
+    ).first()
+
+    assert existing_event is not None

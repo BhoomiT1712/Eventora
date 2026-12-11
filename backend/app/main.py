@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User,Event
 from app.schemas import UserCreate,UserLogin, EventCreate, EventUpdate
-from app.security import hash_password,verify_password,create_access_token
+from app.security import hash_password,verify_password,create_access_token,get_current_user,get_admin_user
 
 
 app = FastAPI()
@@ -65,7 +65,7 @@ def get_events(db:Session=Depends(get_db)):
     events=db.query(Event).all()
     return events
 @app.post("/api/events", status_code=201)
-def create_event(event: EventCreate, db: Session = Depends(get_db)):
+def create_event(event: EventCreate, db: Session = Depends(get_db), current_user: User = Depends(get_admin_user)):
 
     new_event = Event(
         event_code=event.event_code,
@@ -135,7 +135,8 @@ def update_event(
 @app.delete("/api/events/{event_id}")
 def delete_event(
     event_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_admin_user)
 ):
     existing_event = db.query(Event).filter(
         Event.id == event_id
