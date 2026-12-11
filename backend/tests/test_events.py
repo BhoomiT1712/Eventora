@@ -234,6 +234,56 @@ def test_delete_event(client, db_session,admin_token):
     ).first()
 
     assert deleted_event is None
+def test_cannot_delete_event_with_existing_bookings(
+    client, db_session, admin_token, customer_token
+):
+    event = Event(
+        event_code="EVT502",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=98
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    customer = db_session.query(User).filter(
+        User.email == "customer@test.com"
+    ).first()
+
+    booking = Booking(
+        user_id=customer.id,
+        event_id=event.id,
+        tickets=2,
+        total_price=1000,
+        booking_date=datetime.now(),
+        status="confirmed"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.delete(
+        f"/api/events/{event.id}",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+
+    assert response.status_code == 400
+
+    existing_event = db_session.query(Event).filter(
+        Event.id == event.id
+    ).first()
+
+    existing_booking = db_session.query(Booking).filter(
+        Booking.event_id == event.id
+    ).first()
+
+    assert existing_event is not None
+    assert existing_booking is not None
 def test_delete_nonexistent_event(client,admin_token):
     response = client.delete("/api/events/9999", headers={"Authorization": f"Bearer {admin_token}"})
 

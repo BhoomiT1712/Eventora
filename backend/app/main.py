@@ -179,7 +179,15 @@ def delete_event(
     existing_event = db.query(Event).filter(
         Event.id == event_id
     ).first()
+    existing_bookings = db.query(Booking).filter(
+        Booking.event_id == event_id
+    ).first()
 
+    if existing_bookings:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete an event with existing bookings"
+        )
     if not existing_event:
         raise HTTPException(
             status_code=404,
