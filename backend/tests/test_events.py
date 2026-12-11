@@ -57,3 +57,93 @@ def test_create_event(client, db_session):
     assert created_event is not None
     assert created_event.event_name == "Java Workshop"
     assert created_event.available_seats == 100
+def test_search_events_by_name(client, db_session):
+    event1 = Event(
+        event_code="EVT101",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    event2 = Event(
+        event_code="EVT102",
+        event_name="Music Concert",
+        venue="Pune",
+        category="Entertainment",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=1000,
+        available_seats=200
+    )
+
+    db_session.add_all([event1, event2])
+    db_session.commit()
+
+    response = client.get("/api/events/search?event_name=Python")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_name"] == "Python Workshop"
+def test_search_events_by_category(client, db_session):
+    event1 = Event(
+        event_code="EVT201",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    event2 = Event(
+        event_code="EVT202",
+        event_name="Music Concert",
+        venue="Pune",
+        category="Entertainment",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=1000,
+        available_seats=200
+    )
+
+    db_session.add_all([event1, event2])
+    db_session.commit()
+
+    response = client.get("/api/events/search?category=Technology")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["category"] == "Technology"
+def test_search_events_by_name_and_category(client, db_session):
+    event1 = Event(
+        event_code="EVT301",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    event2 = Event(
+        event_code="EVT302",
+        event_name="Python Exhibition",
+        venue="Pune",
+        category="Entertainment",
+        event_date=datetime.now() + timedelta(days=15),
+        ticket_price=1000,
+        available_seats=200
+    )
+
+    db_session.add_all([event1, event2])
+    db_session.commit()
+
+    response = client.get(
+        "/api/events/search?event_name=Python&category=Technology"
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_name"] == "Python Workshop"
+    assert response.json()[0]["category"] == "Technology"

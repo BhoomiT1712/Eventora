@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException,Query
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User,Event
@@ -85,3 +85,21 @@ def create_event(event: EventCreate, db: Session = Depends(get_db)):
         "message": "Event created successfully",
         "event_id": new_event.id
     }
+@app.get("/api/events/search")
+def search_events(
+    event_name: str = Query(None),
+    category:str=Query(None),
+    db: Session = Depends(get_db)
+):
+    query = db.query(Event)
+
+    if event_name:
+        query = query.filter(
+            Event.event_name.ilike(f"%{event_name}%")
+        )
+    if category:
+        query=query.filter(
+            Event.category.ilike(f"%{category}%")
+        )
+
+    return query.all()  
