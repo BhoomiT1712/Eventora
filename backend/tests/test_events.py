@@ -3,7 +3,7 @@ from app.main import app
 from app.database import get_db
 import pytest
 from datetime import datetime, timedelta
-from app.models import Event,User
+from app.models import Event,User,Booking
 from app.security import create_access_token, hash_password
 
 @pytest.fixture
@@ -592,3 +592,140 @@ def test_user_can_book_event(client, db_session, customer_token):
 
     db_session.refresh(event)
     assert event.available_seats == 98
+def test_user_cannot_book_zero_tickets(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT802",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 0},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Tickets must be a whole number greater than zero"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_user_cannot_book_negative_tickets(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT803",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": -2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Tickets must be a whole number greater than zero"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_user_cannot_book_more_than_available_seats(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT804",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=5
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 6},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Not enough available seats"
+
+    db_session.refresh(event)
+    assert event.available_seats == 5
+def test_user_cannot_book_past_event(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT805",
+        event_name="Past Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() - timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Cannot book past events"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+def test_booking_record_is_saved_correctly(client, db_session, customer_token):
+    event = Event(
+        event_code="EVT806",
+        event_name="Python Workshop",
+        venue="Mumbai",
+        category="Technology",
+        event_date=datetime.now() + timedelta(days=10),
+        ticket_price=500,
+        available_seats=100
+    )
+
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+
+    response = client.post(
+        f"/api/events/{event.id}/book",
+        json={"tickets": 2},
+        headers={"Authorization": f"Bearer {customer_token}"}
+    )
+
+    assert response.status_code == 201
+
+    booking = db_session.query(Booking).filter(
+        Booking.event_id == event.id
+    ).first()
+
+    assert booking is not None
+    assert booking.user_id is not None
+    assert booking.event_id == event.id
+    assert booking.tickets == 2
+    assert float(booking.total_price) == 1000.0
+    assert booking.status == "confirmed"
