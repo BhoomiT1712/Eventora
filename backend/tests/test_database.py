@@ -15,3 +15,5 @@ def test_database_session():
     assert session is not None
 
     session.close()
+def test_db_session_uses_test_database(db_session):
+    assert db_session.bind.url.database=="event_ticket_booking_test"
