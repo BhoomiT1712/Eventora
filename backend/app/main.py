@@ -5,8 +5,19 @@ from app.models import User,Event,Booking
 from app.schemas import UserCreate,UserLogin, EventCreate, EventUpdate
 from app.security import hash_password,verify_password,create_access_token,get_current_user,get_admin_user
 from datetime import datetime
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 @app.get("/")
 def root():
     return {
