@@ -89,12 +89,12 @@ def _send_email(to_email: str, subject: str, html_body: str):
         msg["From"] = f"{MAIL_FROM_NAME} <{MAIL_FROM}>"
         msg["To"] = to_email
         msg.attach(MIMEText(html_body, "html"))
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
             server.login(MAIL_FROM, MAIL_PASSWORD)
             server.sendmail(MAIL_FROM, to_email, msg.as_string())
-    except Exception:
+    except Exception as e:
       
-      pass
+      print (e)
 
           # don't crash the app if email fails
 
