@@ -47,6 +47,13 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 # ---------------------------------------------------------------------------
 app = FastAPI()
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
+@app.get("/check-uploads")
+def check_uploads():
+    return {
+        "upload_directory": str(UPLOAD_DIR),
+        "directory_exists": os.path.exists(UPLOAD_DIR),
+        "files": os.listdir(UPLOAD_DIR) if os.path.exists(UPLOAD_DIR) else []
+    }
 
 FRONTEND_URLS = os.getenv("FRONTEND_URL", "")
 
