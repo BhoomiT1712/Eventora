@@ -1,0 +1,285 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap"); :root { --eventora-bg: #f3f7ff; /* unchanged */ --eventora-surface: #ffffff; --eve
+PASTED
+import AppPage from './AppPage' import { useEffect, useState } from 'react' import { useNavigate, Navigate } from 'react-router-dom' import api from '../services/api' import { useAuth } from '../context/AuthContext' function Admin() { const
+PASTED
+import AppPage from './AppPage' import { useEffect, useState } from 'react' import { useNavigate } from 'react-router-dom' import api from '../services/api' import { useAuth } from '../context/AuthContext' function Events() { const [events,
+PASTED
+import AppPage from './AppPage' import { useEffect, useState } from 'react' import { useNavigate } from 'react-router-dom' import api from '../services/api' import { useAuth } from '../context/AuthContext' function MyBookings() { const [boo
+PASTED
+import '../styles/eventora-theme.css'
+
+function AppPage({ title, description, actions, children, narrow = false }) {
+  return (
+    <main className={`eventora-page${narrow ? ' eventora-page--narrow' : ''}`}>
+      <div className="eventora-container">
+        <header className="eventora-banner">
+          <div className="eventora-brand">
+            <div className="eventora-mark" aria-hidden="true">
+              E
+            </div>
+
+            <div>
+              <p className="eventora-name">Eventora</p>
+              <p className="eventora-tagline">Find your next unforgettable event.</p>
+            </div>
+          </div>
+
+          <div className="eventora-page-heading">
+            <h1>{title}</h1>
+            <p>{description}</p>
+          </div>
+
+          {actions && <div className="eventora-actions">{actions}</div>}
+        </header>
+
+        <section className="eventora-content">{children}</section>
+      </div>
+    </main>
+  )
+}
+
+export default AppPage
+import AppPage from './AppPage'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { loginUser } from '../services/authService'
+import { useAuth } from '../context/AuthContext'
+
+function Login() {
+  const navigate = useNavigate()
+  const { login } = useAuth()
+
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+  })
+
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      const response = await loginUser(formData)
+
+      login(response.access_token,response.role)
+      if(response.role=='admin'){
+        navigate('/admin')
+      }else{
+        navigate('/events')
+      }
+
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || 'Login failed. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AppPage
+      title="Welcome Back"
+      description="Login to explore and book upcoming events."
+      narrow
+    >
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-lg">
+
+        {error && (
+          <p className="bg-red-100 text-red-600 p-3 rounded-lg mb-4 text-sm">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+
+          <input
+            type="email"
+            name="email"
+            placeholder="Email Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-300"
+          >
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
+
+        </form>
+
+        <p className="text-center text-gray-600 mt-6">
+          Don't have an account?{' '}
+          <Link to="/register" className="text-blue-600 font-semibold hover:underline">
+            Register
+          </Link>
+        </p>
+
+      </div>
+    </AppPage>
+  )
+}
+
+export default Login
+import AppPage from './AppPage'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { registerUser } from '../services/authService'
+
+function Register() {
+  const navigate = useNavigate()
+
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+  })
+
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    })
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      await registerUser(formData)
+      navigate('/login')
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || 'Registration failed. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <AppPage
+      title="Create Account"
+      description="Register to book your favourite events."
+      narrow
+    >
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-lg">
+
+        {error && (
+          <p className="bg-red-100 text-red-600 p-3 rounded-lg mb-4 text-sm">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+
+          <input
+            type="text"
+            name="full_name"
+            placeholder="Full Name"
+            value={formData.full_name}
+            onChange={handleChange}
+            required
+            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <input
+            type="email"
+            name="email"
+            placeholder="Email Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            className="w-full border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 disabled:bg-blue-300"
+          >
+            {loading ? 'Creating Account...' : 'Register'}
+          </button>
+
+        </form>
+
+        <p className="text-center text-gray-600 mt-6">
+          Already have an account?{' '}
+          <Link to="/login" className="text-blue-600 font-semibold hover:underline">
+            Login
+          </Link>
+        </p>
+
+      </div>
+    </AppPage>
+  )
+}
+
+export default Register
+
+ modify all these files: 1. the login page looks empty, spread the elements and some if necessary. 2. the buttons and cards are too small. add some space inside them so the text doesn't stick to the border. 3. the dialog boxes and validation alerts ("please enter something alerts") look too generic. match them with the page ui. 4. add some creativity to the clock. 5. the search filters, make them vertical instead of horizontal 5. all the styling should be in eventora-theme.css and the entire template of the page should be in AppPage.jsx. like the name, banner, logout and all those things that are common should be in AppPage.jsx. preserve all the existing functionalities and give me the properly neatly rewritten files
+
+I've rewritten all seven files: AppPage.jsx, eventora-theme.css, Login.jsx, Register.jsx, Events.jsx, MyBookings.jsx and Admin.jsx. I haven't run any of it, so give it a quick look in the browser.
+
+What changed, point by point
+
+Login page: it's now a two-column layout. A welcome panel with three short benefits sits beside a roomier form with labels. Register uses the same layout. That layout lives in AppPage behind a new auth prop, which replaces narrow.
+Spacing: buttons now have comfortable padding, cards have generous padding, and inputs are taller. Buttons come in a ev-btn--sm size for table rows.
+Dialogs and alerts:
+window.confirm is replaced by a styled ConfirmDialog for deleting an event and cancelling a booking. It closes on Esc or a click outside.
+Success and error messages use a styled Notice with an icon and a dismiss button.
+The browser's own "Please fill out this field" bubbles can't be styled. So the forms now use noValidate and show their checks (empty fields, bad email, past date) through the same Notice.
+ConfirmDialog and Notice are exported from AppPage.jsx.
+Clock: your code had no clock, so I took this to mean adding one. The banner now has a live clock: an analog face with a sweeping second hand, a digital time with a blinking colon, a greeting and the date. Tell me if you meant something else.
+Filters: the search filters are now a vertical sidebar next to the event cards, with every field stacked. On narrow screens they sit above the cards.
+Styling and template:
+All styling is in eventora-theme.css. Tailwind classes and !important overrides are gone, and I used ev- prefixed class names.
+AppPage now owns the brand, banner, clock, navigation (Browse Events / My Bookings) and Logout. The pages no longer carry their own logout buttons or handlers.
+
+Two things you might not expect
+
+In Admin.jsx the role redirect used to sit before the useEffect. With Logout now in AppPage, that could crash with a React hooks error. I moved the redirect after all the hooks, and the admin events fetch now only runs for admins.
+The loading text now appears inside the page layout, with a small spinner, instead of replacing the whole page.
+
+Everything else (API calls, booking, cancelling and seat rules) works the same as before. The CSS import path (../styles/eventora-theme.css) is unchanged.

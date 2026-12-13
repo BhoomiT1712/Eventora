@@ -18,7 +18,6 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="customer")
     phone = Column(String(20), nullable=True)
-    bio = Column(String(500), nullable=True)
     avatar_url = Column(String(500), nullable=True)
     bookings = relationship("Booking", back_populates="user")
     messages_sent = relationship("Message", back_populates="sender")

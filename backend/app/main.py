@@ -173,7 +173,7 @@ def get_my_profile(current_user: User = Depends(get_current_user)):
         "full_name": current_user.full_name,
         "email": current_user.email,
         "phone": current_user.phone,
-        "bio": current_user.bio,
+       
         "avatar_url": current_user.avatar_url,
         "role": current_user.role,
     }
@@ -187,7 +187,7 @@ def update_my_profile(
 ):
     current_user.full_name = data.full_name
     current_user.phone = data.phone
-    current_user.bio = data.bio
+  
     db.commit()
     db.refresh(current_user)
     return {"message": "Profile updated successfully"}

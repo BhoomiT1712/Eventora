@@ -40,7 +40,7 @@ def test_get_events_when_events_exist(client,db_session):
 def test_create_event(client, db_session,admin_token):
     event_data = {
         "event_code": "EVT002",
-        "event_name": "Java Workshop",
+        "event_name": "Python Workshop",
         "venue": "Mumbai",
         "category": "Technology",
         "event_date": "2027-01-15T10:00:00",
@@ -53,11 +53,11 @@ def test_create_event(client, db_session,admin_token):
     assert response.status_code == 201
 
     created_event = db_session.query(Event).filter(
-        Event.event_code == "EVT002"
+        Event.event_name == "Python Workshop"
     ).first()
 
     assert created_event is not None
-    assert created_event.event_name == "Java Workshop"
+    assert created_event.event_name == "Python Workshop"
     assert created_event.available_seats == 100
 
 def test_search_events_by_name(client, db_session):
@@ -256,13 +256,19 @@ def test_cannot_delete_event_with_existing_bookings(
     ).first()
 
     booking = Booking(
-        user_id=customer.id,
+        user_id=db_session.query(User).filter(
+            User.email == "customer@test.com"
+        ).first().id,
         event_id=event.id,
         tickets=2,
-        total_price=1000,
-        booking_date=datetime.now(),
+        base_price=1000,
+        gst_amount=180,
+        platform_fee=20,
+        discount_amount=0,
+        total_price=1200,
+        booking_date=datetime.now() - timedelta(days=2),
         status="confirmed"
-    )
+)
 
     db_session.add(booking)
     db_session.commit()
@@ -416,11 +422,10 @@ def test_customer_cannot_delete_event(client, db_session, customer_token):
     ).first()
 
     assert existing_event is not None
-def test_create_event_with_duplicate_event_code(client, admin_token):
+def test_event_codes_are_generated_automatically(client,db_session, admin_token):
     headers = {"Authorization": f"Bearer {admin_token}"}
 
     event_data = {
-        "event_code": "EVT001",
         "event_name": "Music Concert",
         "venue": "Mumbai",
         "category": "Music",
@@ -442,52 +447,20 @@ def test_create_event_with_duplicate_event_code(client, admin_token):
     )
 
     assert first_response.status_code == 201
-    assert second_response.status_code == 400
-    assert second_response.json()["detail"] == "Event code already exists"
-def test_update_event_with_duplicate_event_code(client, db_session, admin_token):
-    headers = {"Authorization": f"Bearer {admin_token}"}
+    assert second_response.status_code == 201
 
-    first_event = Event(
-        event_code="EVT001",
-        event_name="Music Concert",
-        venue="Mumbai",
-        category="Music",
-        event_date=datetime.now() + timedelta(days=10),
-        ticket_price=500,
-        available_seats=100
-    )
+  
+    first_event = db_session.query(Event).filter(
+        Event.event_name == "Music Concert"
+    ).order_by(Event.id.asc()).all()
 
-    second_event = Event(
-        event_code="EVT002",
-        event_name="Tech Conference",
-        venue="Pune",
-        category="Technology",
-        event_date=datetime.now() + timedelta(days=15),
-        ticket_price=800,
-        available_seats=200
-    )
+    assert len(first_event) >= 2
 
-    db_session.add_all([first_event, second_event])
-    db_session.commit()
-
-    update_data = {
-        "event_code": "EVT001",
-        "event_name": "Updated Tech Conference",
-        "venue": "Pune",
-        "category": "Technology",
-        "event_date": (datetime.now() + timedelta(days=20)).isoformat(),
-        "ticket_price": 900,
-        "available_seats": 150
-    }
-
-    response = client.put(
-        f"/api/events/{second_event.id}",
-        json=update_data,
-        headers=headers
-    )
-
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Event code already exists"
+    first_code = first_event[-2].event_code
+    second_code = first_event[-1].event_code
+    assert first_code.startswith("EVT")
+    assert second_code.startswith("EVT")
+    assert first_code != second_code
 def test_get_events_returns_only_upcoming_events(client, db_session):
     upcoming_event = Event(
         event_code="EVT901",
@@ -663,8 +636,8 @@ def test_user_cannot_book_zero_tickets(client, db_session, customer_token):
         headers={"Authorization": f"Bearer {customer_token}"}
     )
 
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Tickets must be a whole number greater than zero"
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "tickets"]
 
     db_session.refresh(event)
     assert event.available_seats == 100
@@ -689,9 +662,8 @@ def test_user_cannot_book_negative_tickets(client, db_session, customer_token):
         headers={"Authorization": f"Bearer {customer_token}"}
     )
 
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Tickets must be a whole number greater than zero"
-
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "tickets"]   
     db_session.refresh(event)
     assert event.available_seats == 100
 def test_user_cannot_book_more_than_available_seats(client, db_session, customer_token):
@@ -777,7 +749,7 @@ def test_booking_record_is_saved_correctly(client, db_session, customer_token):
     assert booking.user_id is not None
     assert booking.event_id == event.id
     assert booking.tickets == 2
-    assert float(booking.total_price) == 1000.0
+    assert float(booking.base_price) == 1000.0
     assert booking.status == "confirmed"
 def test_admin_can_add_seats(client, db_session, admin_token):
     event = Event(
@@ -913,7 +885,7 @@ def test_user_can_view_their_bookings(client, db_session, customer_token):
     assert response.status_code == 200
     assert len(response.json()) == 1
     assert response.json()[0]["tickets"] == 2
-    assert response.json()[0]["total_price"] == 1000
+    assert response.json()[0]["base_price"] == 1000
     assert response.json()[0]["status"] == "confirmed"
 def test_user_can_only_view_their_own_bookings(
     client, db_session, customer_token, admin_token
@@ -1099,7 +1071,11 @@ def test_user_cannot_cancel_booking_after_event_starts(
         ).first().id,
         event_id=event.id,
         tickets=2,
-        total_price=1000,
+        base_price=1000,
+        gst_amount=180,
+        platform_fee=20,
+        discount_amount=0,
+        total_price=1200,
         booking_date=datetime.now() - timedelta(days=2),
         status="confirmed"
     )
@@ -1116,7 +1092,6 @@ def test_user_cannot_cancel_booking_after_event_starts(
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Cannot cancel booking after event has started"
-
+    assert response.json()["detail"] == "Cannot cancel after the event has started"
     db_session.refresh(event)
     assert event.available_seats == 98
