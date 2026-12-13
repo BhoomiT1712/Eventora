@@ -1,3 +1,4 @@
+
 """
 Migration script — run once to apply schema changes from models.py v2.
 
@@ -8,7 +9,7 @@ New columns
 -----------
 events   : address_line, city, state, pincode
 messages : is_read, reply, replied_at
-users    : phone, bio, avatar_url
+users    : phone, avatar_url
 """
 
 from app.database import engine
@@ -64,10 +65,6 @@ with engine.connect() as conn:
     if not column_exists("users", "phone"):
         conn.execute(text("ALTER TABLE users ADD COLUMN phone VARCHAR(20)"))
         print("Added: users.phone")
-
-    if not column_exists("users", "bio"):
-        conn.execute(text("ALTER TABLE users ADD COLUMN bio VARCHAR(500)"))
-        print("Added: users.bio")
 
     if not column_exists("users", "avatar_url"):
         conn.execute(text("ALTER TABLE users ADD COLUMN avatar_url VARCHAR(500)"))

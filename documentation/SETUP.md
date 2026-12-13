@@ -7,13 +7,13 @@ Eventora consists of two applications:
 - **Backend:** FastAPI, Python, and MySQL.
 - **Frontend:** React, Vite, and Tailwind CSS.
 
-Both applications must be running simultaneously.
+Both applications must be running simultaneously to use the application.
 
 ---
 
 # 1. Prerequisites
 
-Before setting up the project, install the following:
+Before setting up the project, install the following software:
 
 | Software | Purpose |
 |---|---|
@@ -61,7 +61,7 @@ For macOS/Linux:
 source .venv/bin/activate
 ```
 
-After activation, the terminal should display `(venv)` or `(.venv)`.
+After activation, the terminal should display `(.venv)`.
 
 ## Step 4: Install Backend Dependencies
 
@@ -69,29 +69,31 @@ After activation, the terminal should display `(venv)` or `(.venv)`.
 pip install -r requirements.txt
 ```
 
-Make sure the dependencies used by the application are installed. In particular, the application imports APScheduler and PyJWT, so install them if they are not already included:
+The application also uses APScheduler and PyJWT. If they are not included in the installed dependencies, install them using:
 
 ```bash
-pip install apscheduler PyJWT
+pip install APScheduler PyJWT
 ```
 
-## Step 5: Configure the MySQL Database
+## Step 5: Configure Environment Variables
 
-Start your MySQL Server.
+A `.env.example` file is provided inside the backend directory.
 
-Open MySQL Workbench or your MySQL command-line client and execute:
+Create your own `.env` file by copying the example.
 
-```sql
-CREATE DATABASE event_ticket_booking;
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-The database name must match the configuration in your backend environment file.
+For macOS/Linux:
 
-## Step 6: Configure Environment Variables
+```bash
+cp .env.example .env
+```
 
-Inside the `backend` directory, create a file named `.env`.
-
-Add the following configuration:
+Open `.env` and configure the following variables:
 
 ```env
 DB_USER=your_mysql_username
@@ -99,6 +101,8 @@ DB_PASSWORD=your_mysql_password
 DB_HOST=localhost
 DB_PORT=3306
 DB_NAME=event_ticket_booking
+
+TEST_DB_NAME=event_ticket_booking_test
 
 JWT_SECRET=your_secret_key
 JWT_ALGORITHM=HS256
@@ -109,35 +113,78 @@ MAIL_PASSWORD=your_gmail_app_password
 MAIL_FROM_NAME=Eventora
 ```
 
-Replace the placeholder values with your actual configuration.
+Replace the placeholder values with your own configuration.
 
-### Database Configuration
+### Environment Variable Description
 
-- `DB_USER`: Your MySQL username.
-- `DB_PASSWORD`: Your MySQL password.
+**Database Configuration**
+
+- `DB_USER`: MySQL username.
+- `DB_PASSWORD`: MySQL password.
 - `DB_HOST`: MySQL server address.
 - `DB_PORT`: MySQL server port.
-- `DB_NAME`: Eventora database name.
+- `DB_NAME`: Main Eventora database name.
+- `TEST_DB_NAME`: Database used for backend testing.
 
-### JWT Configuration
+**JWT Configuration**
 
 - `JWT_SECRET`: Secret key used for JWT authentication.
 - `JWT_ALGORITHM`: JWT signing algorithm.
 - `ACCESS_TOKEN_EXPIRE_MINUTES`: Access token expiration time.
 
-Use a strong, randomly generated JWT secret for your local configuration.
-
-### Email Configuration
+**Email Configuration**
 
 - `MAIL_FROM`: Gmail address used to send emails.
 - `MAIL_PASSWORD`: Gmail App Password.
 - `MAIL_FROM_NAME`: Sender name displayed in emails.
 
-**Important:** Never upload your `.env` file, Gmail App Password, JWT secret, or database password to GitHub.
+Never share your actual `.env` file, database password, JWT secret, or Gmail App Password.
+
+## Step 6: Configure the MySQL Database
+
+Start your MySQL Server.
+
+Open MySQL Workbench or your MySQL command-line client and execute:
+
+```sql
+CREATE DATABASE event_ticket_booking;
+CREATE DATABASE event_ticket_booking_test;
+```
+
+The first database stores the application's actual data.
+
+The second database is used exclusively for backend testing.
 
 ## Step 7: Initialize Database Tables
 
-The project includes database migration scripts:
+Eventora includes a database initialization script named `create_tables.py`.
+
+After creating the main database and configuring `.env`, run:
+
+```bash
+python create_tables.py
+```
+
+This script:
+
+- Connects to the main MySQL database.
+- Registers the SQLAlchemy models.
+- Creates the seven required database tables if they do not already exist.
+- Preserves existing tables and records.
+
+The application uses the following tables:
+
+- users
+- events
+- bookings
+- coupon_codes
+- messages
+- conversations
+- chat_messages
+
+### Database Migrations
+
+The project also includes three migration scripts:
 
 ```text
 migrate.py
@@ -145,13 +192,21 @@ migrate2.py
 migrate3.py
 ```
 
-Review these scripts and execute the required migrations in their intended order from the backend directory.
+These scripts handle additional database schema changes.
 
-Ensure that the database tables are initialized before starting the application.
+Execute them in the following order:
+
+```bash
+python migrate.py
+python migrate2.py
+python migrate3.py
+```
+
+Run these migrations after initializing the database tables.
 
 ## Step 8: Create an Administrator Account
 
-The project includes a script for creating an administrator account.
+Eventora includes a script for creating an administrator account.
 
 Run:
 
@@ -161,7 +216,7 @@ python create_admin.py
 
 The script checks whether the administrator account already exists before creating it.
 
-**Security note:** Configure a secure administrator password before running this script. Do not publish hardcoded administrator credentials in your GitHub repository.
+**Security note:** The current script contains hardcoded demonstration credentials. Review and replace these credentials before distributing the project. Never reuse demonstration credentials in a real deployment.
 
 ## Step 9: Start the Backend Server
 
@@ -211,7 +266,7 @@ cd frontend
 npm install
 ```
 
-If Axios is not installed as a project dependency, install it using:
+If Axios is not included in the project's dependencies, install it using:
 
 ```bash
 npm install axios
@@ -237,7 +292,7 @@ Eventora should now be accessible through your browser.
 
 # 4. Running Both Applications
 
-To run Eventora, both the backend and frontend servers must remain active.
+Both the backend and frontend servers must remain active while using Eventora.
 
 Open two separate terminals.
 
@@ -301,7 +356,7 @@ To enable email functionality:
 4. Add the generated App Password to the `MAIL_PASSWORD` variable in your backend `.env` file.
 5. Restart the backend server.
 
-**Security:** Never share your Gmail App Password with interviewers or upload it to GitHub.
+Never share your Gmail App Password or upload it to GitHub.
 
 ## Email Reminder Functionality
 
@@ -309,11 +364,11 @@ Eventora uses APScheduler to run a background reminder job.
 
 The scheduler is configured to run daily at **8:00 AM**.
 
-It checks for confirmed bookings associated with events happening the following day and sends reminder emails to the customers.
+It checks for confirmed bookings associated with events happening the following day and sends reminder emails to customers.
 
 ### How to Test Email Reminders
 
-For demonstration purposes, you can:
+For demonstration purposes:
 
 1. Configure Gmail SMTP using your own test Gmail account.
 2. Register a customer account using an email address you can access.
@@ -327,19 +382,23 @@ For demonstration purposes, you can:
 
 For development and interview demonstrations, you can temporarily change the scheduler interval to run more frequently.
 
-For example, you can configure it to run every minute during testing.
+For example, configure it to run every minute during testing.
 
 After testing, restore the original daily 8:00 AM schedule.
 
 Restart the backend whenever you change the scheduler configuration.
 
-**Note:** The reminder functionality requires the backend application to be running when the scheduled job is due.
+**Note:** The backend application must remain running when the scheduled reminder job is due.
 
 ---
 
 # 6. Running Backend Tests
 
 Eventora uses Pytest and FastAPI TestClient for backend testing.
+
+The tests use a separate MySQL test database named `event_ticket_booking_test`.
+
+Make sure this database exists and that `TEST_DB_NAME` is correctly configured in `.env`.
 
 Navigate to the backend directory and activate the virtual environment.
 
@@ -362,6 +421,9 @@ The tests cover:
 - Booking ownership.
 - Booking cancellation.
 - Seat restoration.
+- Database configuration and model validation.
+
+**Important:** The test database is separate from the main application database. The test fixture creates and drops its tables during testing. Do not configure the test database to point to your main database.
 
 ---
 
@@ -372,6 +434,11 @@ The tests cover:
 | Create virtual environment | `python -m venv .venv` |
 | Activate environment (Windows) | `.venv\Scripts\Activate.ps1` |
 | Install backend dependencies | `pip install -r requirements.txt` |
+| Create database tables | `python create_tables.py` |
+| Run first migration | `python migrate.py` |
+| Run second migration | `python migrate2.py` |
+| Run third migration | `python migrate3.py` |
+| Create administrator | `python create_admin.py` |
 | Start backend | `uvicorn app.main:app --reload` |
 | Run backend tests | `pytest` |
 | Install frontend dependencies | `npm install` |
@@ -384,11 +451,14 @@ The tests cover:
 # 8. Important Notes
 
 - MySQL Server must be running before starting the backend.
-- The backend and frontend must both be running to use the application.
+- Create both the main and test databases before running the project and its tests.
 - Configure the `.env` file before starting the backend.
-- Gmail SMTP credentials are required for email notifications.
+- Initialize the main database tables before running the migration scripts.
+- Execute migration scripts in the specified order.
 - The administrator account must be created before accessing admin-only functionality.
-- Never commit `.env`, `.venv`, `node_modules`, or sensitive credentials to GitHub.
+- Gmail SMTP credentials are required for email notifications.
+- Both backend and frontend servers must be running to use the application.
+- Never distribute `.env`, `.venv`, `node_modules`, or sensitive credentials.
 
 ---
 
