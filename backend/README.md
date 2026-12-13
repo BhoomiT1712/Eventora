@@ -424,7 +424,9 @@ Potential areas for further development include:
 - SMS notifications.
 - Online payment gateway integration.
 - Enhanced analytics and reporting.
+## Installation and Setup
 
+For detailed instructions on configuring the database, setting up the backend, installing frontend dependencies, and running Eventora locally, refer to the [Setup Guide](./documentation/SETUP.md).
 ## Author
 
 Developed as a full-stack Event Ticket Booking System project.

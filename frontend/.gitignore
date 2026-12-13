@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Environment variables
+.env
+.env.*
+
+# Python virtual environment
+backend/venv/
+
+# Uploads and generated files (optional)

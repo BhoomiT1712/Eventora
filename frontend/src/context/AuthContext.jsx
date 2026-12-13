@@ -1,34 +1,30 @@
 import { createContext, useContext, useState } from 'react'
-import { setAuthToken } from '../services/api'
 
 const AuthContext = createContext()
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(null)
-  const [role, setRole] = useState(null)
-  const [fullName, setFullName] = useState(null)
-  const [userId, setUserId] = useState(null)
-
-  const login = (accessToken, userRole, name, id) => {
+  const [token, setToken] = useState(
+    localStorage.getItem('access_token')
+  )
+  const [role,setRole]=useState(
+    localStorage.getItem('user_role')
+  )
+  const login = (accessToken,userRole) => {
+    localStorage.setItem('access_token', accessToken)
+    localStorage.setItem('user_role',userRole)
     setToken(accessToken)
     setRole(userRole)
-    setFullName(name)
-    setUserId(id)
-    setAuthToken(accessToken)
   }
 
   const logout = () => {
+    localStorage.removeItem('access_token')
+    localStorage.removeItem('user_Role')
     setToken(null)
     setRole(null)
-    setFullName(null)
-    setUserId(null)
-    setAuthToken(null)
   }
 
-  const updateName = (name) => setFullName(name)
-
   return (
-    <AuthContext.Provider value={{ token, role, fullName, userId, login, logout, updateName }}>
+    <AuthContext.Provider value={{ token, role,login, logout }}>
       {children}
     </AuthContext.Provider>
   )
