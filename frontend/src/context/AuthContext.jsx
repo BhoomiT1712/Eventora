@@ -5,11 +5,11 @@ const AuthContext = createContext()
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(
-    localStorage.getItem('access_token')
+    sessionStorage.getItem('access_token')
   )
 
   const [role, setRole] = useState(
-    localStorage.getItem('user_role')
+    sessionStorage.getItem('user_role')
   )
 
   useEffect(() => {
@@ -17,16 +17,16 @@ export function AuthProvider({ children }) {
   }, [token])
 
   const login = (accessToken, userRole) => {
-    localStorage.setItem('access_token', accessToken)
-    localStorage.setItem('user_role', userRole)
+    sessionStorage.setItem('access_token', accessToken)
+    sessionStorage.setItem('user_role', userRole)
 
     setToken(accessToken)
     setRole(userRole)
   }
 
   const logout = () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('user_role')
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('user_role')
 
     setToken(null)
     setRole(null)
