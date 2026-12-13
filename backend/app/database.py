@@ -16,11 +16,15 @@ DATABASE_URL = URL.create(
     password=os.getenv("DB_PASSWORD"),
     host=os.getenv("DB_HOST"),
     port=int(os.getenv("DB_PORT")),
-    database=os.getenv("DB_NAME")
+    database=os.getenv("DB_NAME"),
+    query={
+        "ssl_verify_cert":"true",
+        "ssl_verify_identity":"true"
+    }
 )
 
 # Create SQLAlchemy engine
-engine = create_engine(DATABASE_URL)
+engine = create_engine(DATABASE_URL, pool_recycle=300)
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
