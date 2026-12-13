@@ -8,6 +8,25 @@ import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl) return ''
+
+  const backendUrl = api.defaults.baseURL.replace(/\/$/, '')
+
+  if (imageUrl.startsWith('http://127.0.0.1:8000')) {
+    return imageUrl.replace('http://127.0.0.1:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('http://localhost:8000')) {
+    return imageUrl.replace('http://localhost:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('/')) {
+    return `${backendUrl}${imageUrl}`
+  }
+
+  return imageUrl
+}
 const initialForm = {
   event_name: '', description: '', venue: '',
   address_line: '', city: '', state: '', pincode: '',
@@ -57,7 +76,7 @@ function AdminCreateEvent() {
         ticket_price: editEvent.ticket_price,
         available_seats: editEvent.available_seats,
       })
-      setImagePreview(editEvent.image_url ? `http://127.0.0.1:8000${editEvent.image_url}` : null)
+      setImagePreview(editEvent.image_url ? getImageUrl(editEvent.image_url) : null)
     }
   }, [])
 

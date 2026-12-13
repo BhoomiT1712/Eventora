@@ -12,7 +12,27 @@ const emptyFilters = {
   min_price: '',
   max_price: '',
 }
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl) return ''
 
+  const backendUrl = api.defaults.baseURL.replace(/\/$/, '')
+
+  // Handle old image URLs saved with localhost
+  if (imageUrl.startsWith('http://127.0.0.1:8000')) {
+    return imageUrl.replace('http://127.0.0.1:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('http://localhost:8000')) {
+    return imageUrl.replace('http://localhost:8000', backendUrl)
+  }
+
+  // Handle relative image paths
+  if (imageUrl.startsWith('/')) {
+    return `${backendUrl}${imageUrl}`
+  }
+
+  return imageUrl
+}
 function Events() {
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -114,7 +134,7 @@ function Events() {
                     <article key={event.id} className="ev-card ev-event-card ev-event-card--minimal">
                       <div className="ev-event-image ev-event-image--card" onClick={() => openDetail(event.id)}>
                         {event.image_url
-                          ? <img src={`http://127.0.0.1:8000${event.image_url}`} alt={event.event_name} />
+                          ?<img src={getImageUrl(event.image_url)} alt={event.event_name} />
                           : <div className="ev-event-image-placeholder"><span>🎪</span></div>
                         }
                         {unavailable && (

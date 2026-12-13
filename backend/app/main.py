@@ -498,8 +498,7 @@ def get_my_bookings(
             "city": b.event.city,
             "category": b.event.category,
             "event_date": b.event.event_date,
-            "image_url": b.event.image_url,
-            "tickets": b.tickets,
+            "image_url": _format_image_url(b.event.image_url),            "tickets": b.tickets,
             "base_price": float(b.base_price),
             "discount_amount": float(b.discount_amount),
             "gst_amount": float(b.gst_amount),
@@ -874,6 +873,17 @@ def chat_unread_count(db: Session = Depends(get_db), current_user: User = Depend
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+def _format_image_url(image_url):
+    if not image_url:
+        return None
+
+    if image_url.startswith("http://127.0.0.1:8000"):
+        return image_url.replace("http://127.0.0.1:8000", "")
+
+    if image_url.startswith("http://localhost:8000"):
+        return image_url.replace("http://localhost:8000", "")
+
+    return image_url
 def _format_event(event: Event) -> dict:
     return {
         "id": event.id,
@@ -888,8 +898,7 @@ def _format_event(event: Event) -> dict:
         "event_date": event.event_date,
         "ticket_price": float(event.ticket_price),
         "available_seats": event.available_seats,
-        "image_url": event.image_url,
-        "admin_id": event.admin_id,
+        "image_url": _format_image_url(event.image_url),        "admin_id": event.admin_id,
     }
 
 

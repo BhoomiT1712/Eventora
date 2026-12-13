@@ -3,6 +3,25 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../services/api'
 
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl) return ''
+
+  const backendUrl = api.defaults.baseURL.replace(/\/$/, '')
+
+  if (imageUrl.startsWith('http://127.0.0.1:8000')) {
+    return imageUrl.replace('http://127.0.0.1:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('http://localhost:8000')) {
+    return imageUrl.replace('http://localhost:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('/')) {
+    return `${backendUrl}${imageUrl}`
+  }
+
+  return imageUrl
+}
 const FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'upcoming', label: 'Upcoming' },
@@ -93,7 +112,7 @@ function MyBookings() {
               <article key={booking.id} className="ev-card ev-event-card">
                 {booking.image_url && (
                   <div className="ev-event-image ev-event-image--card">
-                    <img src={`http://127.0.0.1:8000${booking.image_url}`} alt={booking.event_name} />
+                    <img src={getImageUrl(booking.image_url)} alt={booking.event_name} />
                   </div>
                 )}
 

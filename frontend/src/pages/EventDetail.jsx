@@ -6,6 +6,25 @@ import AppPage, { ToastDialog } from './AppPage'
 import '../styles/eventora-theme.css'
 
 // ─── Booking receipt modal ───────────────────────────────────────────────────
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl) return ''
+
+  const backendUrl = api.defaults.baseURL.replace(/\/$/, '')
+
+  if (imageUrl.startsWith('http://127.0.0.1:8000')) {
+    return imageUrl.replace('http://127.0.0.1:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('http://localhost:8000')) {
+    return imageUrl.replace('http://localhost:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('/')) {
+    return `${backendUrl}${imageUrl}`
+  }
+
+  return imageUrl
+}
 function BookingReceiptModal({ event, onClose, onConfirm }) {
   const [tickets, setTickets] = useState(1)
   const [coupon, setCoupon] = useState('')
@@ -248,7 +267,7 @@ function EventDetail() {
       {/* Hero — full-bleed above the container, inside AppPage content */}
       <div className="ev-detail-hero">
         {event.image_url
-          ? <img src={`http://127.0.0.1:8000${event.image_url}`} alt={event.event_name} className="ev-detail-hero-img" />
+          ? <img src={getImageUrl(event.image_url)} alt={event.event_name} className="ev-detail-hero-img" />
           : <div className="ev-detail-hero-placeholder"><span>🎪</span></div>
         }
         <div className="ev-detail-hero-overlay">

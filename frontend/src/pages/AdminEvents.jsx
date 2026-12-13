@@ -8,7 +8,25 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useLocation } from 'react-router-dom'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl) return ''
 
+  const backendUrl = api.defaults.baseURL.replace(/\/$/, '')
+
+  if (imageUrl.startsWith('http://127.0.0.1:8000')) {
+    return imageUrl.replace('http://127.0.0.1:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('http://localhost:8000')) {
+    return imageUrl.replace('http://localhost:8000', backendUrl)
+  }
+
+  if (imageUrl.startsWith('/')) {
+    return `${backendUrl}${imageUrl}`
+  }
+
+  return imageUrl
+}
 function AdminEvents() {
   const { role } = useAuth()
   const navigate = useNavigate()
@@ -119,7 +137,7 @@ function AdminEvents() {
                   <tr key={event.id}>
                     <td>
                       {event.image_url
-                        ? <img src={`http://127.0.0.1:8000${event.image_url}`} alt={event.event_name} className="ev-thumb" />
+                        ?<img src={getImageUrl(event.image_url)} alt={event.event_name} className="ev-thumb" />
                         : <div className="ev-thumb-placeholder">🎪</div>}
                     </td>
 
